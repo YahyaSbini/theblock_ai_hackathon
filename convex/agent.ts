@@ -454,13 +454,11 @@ async function executeTool(
         facing: direction,
       });
 
-      const picked = await collectAt(
-        ctx,
-        projectId,
-        next,
-        sandbox.gridItems,
-        backpack,
-      );
+      const board = {
+        gridItems: [...sandbox.gridItems],
+        backpack: [...backpack],
+      };
+      const picked = await collectAt(ctx, projectId, next, board);
       const move =
         next.travelled === 0
           ? `You could not drive ${direction} — ${next.blocked ? "a road cone or the board edge is right there" : "nothing moved"}. Pick another direction.`
@@ -470,8 +468,8 @@ async function executeTool(
 
       return `${move}${picked}\n\n${describeSurroundings(
         { ...next, facing: direction },
-        sandbox.gridItems,
-        backpack,
+        board.gridItems,
+        board.backpack,
       )}`;
     }
 
@@ -486,15 +484,13 @@ async function executeTool(
         facing: route.facing,
       });
 
+      const board = {
+        gridItems: [...sandbox.gridItems],
+        backpack: [...backpack],
+      };
       let picked = "";
       for (const tile of route.path) {
-        picked += await collectAt(
-          ctx,
-          projectId,
-          tile,
-          sandbox.gridItems,
-          backpack,
-        );
+        picked += await collectAt(ctx, projectId, tile, board);
       }
 
       return route.arrived
@@ -540,15 +536,17 @@ async function executeTool(
   }
 }
 
-/** Picks up whatever the agent just drove onto, or reports the door state. */
+/**
+ * Picks up whatever the agent just drove onto, or reports the door state.
+ * `board` is mutated so later tiles and the tool's reply see the pickup.
+ */
 async function collectAt(
   ctx: ActionCtx,
   projectId: Id<"projects">,
   position: { x: number; y: number },
-  gridItems: GridItem[],
-  backpack: string[],
+  board: { gridItems: GridItem[]; backpack: string[] },
 ): Promise<string> {
-  const landedOn = itemAt(position, gridItems);
+  const landedOn = itemAt(position, board.gridItems);
   if (!landedOn || isBlocking(landedOn.type)) return "";
 
   if (isCollectible(landedOn.type)) {
@@ -556,10 +554,12 @@ async function collectAt(
       projectId,
       itemId: landedOn.id,
     });
+    board.gridItems = board.gridItems.filter((i) => i.id !== landedOn.id);
+    board.backpack.push(landedOn.type);
     return ` You popped the ${landedOn.type} into your backpack!`;
   }
   if (landedOn.type === "door") {
-    return backpack.includes("key")
+    return board.backpack.includes("key")
       ? " You reached the door and your key opens it!"
       : " You reached the door, but it is locked. You need the key.";
   }
