@@ -213,9 +213,7 @@ export const collectItem = internalMutation({
     const backpack = sandbox.backpack ?? sandbox.inventory ?? [];
     await ctx.db.patch(sandbox._id, {
       gridItems: sandbox.gridItems.filter((g) => g.id !== args.itemId),
-      backpack: backpack.includes(item.type)
-        ? backpack
-        : [...backpack, item.type],
+      backpack: [...backpack, item.type],
       inventory: undefined,
     });
     return null;

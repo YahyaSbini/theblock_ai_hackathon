@@ -243,6 +243,7 @@ export const runAgent = action({
           `You are ${agentName}, ${persona}. You are playing on an 8x8 grid board, talking to children aged 7-12.`,
           `Your mission: ${primaryGoal}`,
           "Use the tools you have to act. Keep every spoken message short, kind, and simple.",
+          "Never describe an action in words instead of calling its tool. If the mission mentions going home or unpacking, call go_home and then deposit_backpack, and never say you are home or unpacked until those tools have run.",
           `You have at most ${MAX_STEPS} tool calls. When the mission is done, reply with a short sentence instead of calling a tool.`,
           describeSurroundings(
             sandbox.sprite,
@@ -361,6 +362,11 @@ export const runAgent = action({
             content: result,
           });
         }
+
+        await ctx.runMutation(internal.sessions.setActiveNode, {
+          projectId,
+          nodeId: undefined,
+        });
 
         if (stopped) {
           finalMessage = STOPPED_MESSAGE;
