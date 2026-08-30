@@ -47,9 +47,11 @@ export function useLoopiProject() {
         const project = await convex.query(api.sessions.getProject, {
           projectId: id,
         });
-        if (project?.graphInitialized) {
-          setNodes((project.nodes ?? []) as Node[]);
-          setEdges((project.edges ?? []) as Edge[]);
+        const savedNodes = (project?.nodes ?? []) as Node[];
+        // Projects predating `graphInitialized` still own a real graph.
+        if (project?.graphInitialized || savedNodes.length > 0) {
+          setNodes(savedNodes);
+          setEdges((project?.edges ?? []) as Edge[]);
         } else {
           await saveGraph({
             projectId: id,
