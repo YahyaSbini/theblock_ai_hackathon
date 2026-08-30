@@ -44,7 +44,7 @@ export default function DeletableEdge({
               deleteEdge(id);
             }}
             onClick={() => deleteEdge(id)}
-            className="nodrag nopan pointer-events-auto flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-[#EBECEF] bg-white text-[#94A3B8] opacity-90 transition hover:border-[#FECACA] hover:text-[#B91C1C] hover:opacity-100 focus-visible:opacity-100"
+            className="nodrag nopan pointer-events-auto flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#E8E5DF] bg-white text-[#94A3B8] opacity-90 transition hover:border-[#FECACA] hover:text-[#B91C1C] hover:opacity-100 focus-visible:opacity-100"
             style={{
               position: "absolute",
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,

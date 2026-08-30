@@ -11,7 +11,7 @@ import {
   DEFAULT_NODES,
   DEFAULT_SPRITE,
 } from "@/lib/defaults";
-import type { GridItem, Sprite } from "@/lib/types";
+import type { AgentAvatar, GridItem, GridItemType, Sprite } from "@/lib/types";
 
 const SAVE_DEBOUNCE_MS = 400;
 
@@ -35,6 +35,8 @@ export function useLoopiProject() {
   const saveGraph = useMutation(api.sessions.saveGraph);
   const resetGrid = useMutation(api.sessions.resetGrid);
   const setRunning = useMutation(api.sessions.setRunning);
+  const placeGridItem = useMutation(api.sessions.placeGridItem);
+  const removeGridItem = useMutation(api.sessions.removeGridItem);
   const runAgentAction = useAction(api.agent.runAgent);
 
   useEffect(() => {
@@ -140,6 +142,26 @@ export function useLoopiProject() {
     await setRunning({ projectId, isRunning: false });
   }, [projectId, setRunning]);
 
+  const placeToy = useCallback(
+    (type: GridItemType, x: number, y: number) => {
+      if (!projectId) return;
+      void placeGridItem({ projectId, type, x, y }).catch((e: Error) =>
+        setError(e.message),
+      );
+    },
+    [projectId, placeGridItem],
+  );
+
+  const removeToy = useCallback(
+    (x: number, y: number) => {
+      if (!projectId) return;
+      void removeGridItem({ projectId, x, y }).catch((e: Error) =>
+        setError(e.message),
+      );
+    },
+    [projectId, removeGridItem],
+  );
+
   const reset = useCallback(async () => {
     if (!projectId) return;
     setError(null);
@@ -154,7 +176,12 @@ export function useLoopiProject() {
     onGraphChange,
     sprite: (sandbox?.sprite ?? DEFAULT_SPRITE) as Sprite,
     gridItems: (sandbox?.gridItems ?? DEFAULT_GRID_ITEMS) as GridItem[],
-    inventory: sandbox?.inventory ?? [],
+    backpack: sandbox?.backpack ?? sandbox?.inventory ?? [],
+    avatar: ((nodes.find((n) => n.type === "goalNode")?.data?.avatar as
+      | AgentAvatar
+      | undefined) ?? "\u{1F916}") as AgentAvatar,
+    placeToy,
+    removeToy,
     isRunning: sandbox?.isRunning ?? false,
     activeNodeId: sandbox?.activeNodeId,
     logs: logs ?? [],

@@ -12,7 +12,7 @@ export interface ControlBarProps {
 }
 
 const PILL =
-  "inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1.5 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1.5 text-[13px] font-semibold transition hover:scale-[1.03] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100";
 
 export default function ControlBar({
   isRunning,
@@ -22,26 +22,28 @@ export default function ControlBar({
   onAddNode,
 }: ControlBarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b-[1.5px] border-[#EBECEF] bg-white px-4 py-3">
-      <span className="mr-1 text-[13px] font-bold text-[#1E293B]">Loopi</span>
+    <div className="flex flex-wrap items-center gap-2 border-b-2 border-[#E8E5DF] bg-white px-4 py-3">
+      <span className="mr-1 text-[15px] font-bold text-[#1E293B]">
+        🪀 Loopi
+      </span>
 
       <button
-        className={cn(PILL, "border-[#F59E0B] bg-[#FEF3C7] text-[#92400E]")}
+        className={cn(PILL, "border-[#F59E0B] bg-[#FEF3C7] text-[#78350F]")}
         onClick={() => onAddNode("goalNode")}
       >
-        <Plus size={13} /> Brain
+        <Plus size={13} /> 🧠 Brain
       </button>
       <button
-        className={cn(PILL, "border-[#22C55E] bg-[#DCFCE7] text-[#166534]")}
+        className={cn(PILL, "border-[#FB7185] bg-[#FFE4E6] text-[#881337]")}
         onClick={() => onAddNode("canvasToolNode")}
       >
-        <Plus size={13} /> Action
+        <Plus size={13} /> 🚗 Toy
       </button>
       <button
         className={cn(PILL, "border-[#38BDF8] bg-[#E0F2FE] text-[#0369A1]")}
         onClick={() => onAddNode("webToolNode")}
       >
-        <Plus size={13} /> Web
+        <Plus size={13} /> 📱 Phone
       </button>
 
       <div className="ml-auto flex items-center gap-2">
@@ -59,14 +61,14 @@ export default function ControlBar({
           <Play size={13} /> Run Agent
         </button>
         <button
-          className={cn(PILL, "border-[#EBECEF] bg-white text-[#64748B]")}
+          className={cn(PILL, "border-[#E8E5DF] bg-white text-[#64748B]")}
           onClick={onStop}
           disabled={!isRunning}
         >
           <Square size={13} /> Stop
         </button>
         <button
-          className={cn(PILL, "border-[#EBECEF] bg-white text-[#64748B]")}
+          className={cn(PILL, "border-[#E8E5DF] bg-white text-[#64748B]")}
           onClick={onReset}
         >
           <RotateCcw size={13} /> Reset

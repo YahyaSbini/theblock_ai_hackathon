@@ -2,12 +2,38 @@ export const GRID_SIZE = 8;
 
 export type Facing = "up" | "down" | "left" | "right";
 
+export type GridItemType =
+  | "house"
+  | "car"
+  | "pizza"
+  | "key"
+  | "pipe"
+  | "gem"
+  | "door"
+  | "obstacle";
+
 export interface GridItem {
   id: string;
-  type: "key" | "door" | "gem" | "obstacle";
+  type: GridItemType;
   x: number;
   y: number;
 }
+
+/** Toys the agent can pick up and carry in its backpack. */
+export const COLLECTIBLE_TYPES: GridItemType[] = [
+  "key",
+  "gem",
+  "pizza",
+  "car",
+];
+
+export const BLOCKING_TYPES: GridItemType[] = ["pipe", "obstacle"];
+
+export const isBlocking = (type: GridItemType) =>
+  BLOCKING_TYPES.includes(type);
+
+export const isCollectible = (type: GridItemType) =>
+  COLLECTIBLE_TYPES.includes(type);
 
 const DELTA: Record<Facing, { dx: number; dy: number }> = {
   up: { dx: 0, dy: -1 },
@@ -27,7 +53,7 @@ export function walk(
 ): { x: number; y: number; blocked: boolean; travelled: number } {
   const { dx, dy } = DELTA[direction];
   const walls = new Set(
-    gridItems.filter((i) => i.type === "obstacle").map((i) => `${i.x},${i.y}`),
+    gridItems.filter((i) => isBlocking(i.type)).map((i) => `${i.x},${i.y}`),
   );
 
   let { x, y } = from;
@@ -53,7 +79,7 @@ export function walk(
 export function describeSurroundings(
   sprite: { x: number; y: number; facing: Facing },
   gridItems: GridItem[],
-  inventory: string[],
+  backpack: string[],
 ): string {
   const lines: string[] = [
     `You are at (${sprite.x}, ${sprite.y}) facing ${sprite.facing} on an ${GRID_SIZE}x${GRID_SIZE} board.`,
@@ -72,11 +98,11 @@ export function describeSurroundings(
   }
 
   const visible = gridItems
-    .filter((i) => i.type !== "obstacle")
+    .filter((i) => !isBlocking(i.type))
     .map((i) => `${i.type} at (${i.x}, ${i.y})`)
     .join(", ");
   lines.push(`Things on the board: ${visible || "nothing"}.`);
-  lines.push(`Backpack: ${inventory.length ? inventory.join(", ") : "empty"}.`);
+  lines.push(`Backpack: ${backpack.length ? backpack.join(", ") : "empty"}.`);
 
   return lines.join("\n");
 }
@@ -87,4 +113,38 @@ export function itemAt(
   gridItems: GridItem[],
 ): GridItem | undefined {
   return gridItems.find((i) => i.x === position.x && i.y === position.y);
+}
+
+/** The house tile the agent treats as home base. */
+export function homeTile(gridItems: GridItem[]): GridItem | undefined {
+  return gridItems.find((i) => i.type === "house");
+}
+
+/** Straight-line path home, one axis at a time, stopping at whatever blocks it. */
+export function routeTo(
+  from: { x: number; y: number },
+  target: { x: number; y: number },
+  gridItems: GridItem[],
+): { x: number; y: number; facing: Facing; arrived: boolean } {
+  let { x, y } = from;
+  let facing: Facing = "right";
+
+  const legs: { direction: Facing; steps: number }[] = [
+    {
+      direction: target.x >= x ? "right" : "left",
+      steps: Math.abs(target.x - x),
+    },
+    { direction: target.y >= y ? "down" : "up", steps: Math.abs(target.y - y) },
+  ];
+
+  for (const leg of legs) {
+    if (leg.steps === 0) continue;
+    facing = leg.direction;
+    const result = walk({ x, y }, leg.direction, leg.steps, gridItems);
+    x = result.x;
+    y = result.y;
+    if (result.blocked) break;
+  }
+
+  return { x, y, facing, arrived: x === target.x && y === target.y };
 }

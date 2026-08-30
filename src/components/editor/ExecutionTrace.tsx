@@ -14,10 +14,10 @@ export default function ExecutionTrace({ logs }: { logs: TraceEntry[] }) {
   return (
     <div
       className="bg-white p-3"
-      style={{ border: "1.5px solid #EBECEF", borderRadius: "16px" }}
+      style={{ border: "2px solid #E8E5DF", borderRadius: "24px" }}
     >
-      <h3 className="mb-2 text-[12px] font-bold text-[#1E293B]">
-        What the agent did
+      <h3 className="mb-2 text-[13px] font-bold text-[#1E293B]">
+        📝 What your buddy did
       </h3>
       <ol className="flex flex-col gap-1.5">
         {[...logs]
@@ -27,8 +27,8 @@ export default function ExecutionTrace({ logs }: { logs: TraceEntry[] }) {
               <span
                 className="mr-1.5 inline-block px-2 py-0.5 font-semibold"
                 style={{
-                  background: "#DCFCE7",
-                  color: "#166534",
+                  background: "#F3E8FF",
+                  color: "#581C87",
                   borderRadius: "9999px",
                 }}
               >

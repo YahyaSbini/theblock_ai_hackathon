@@ -4,7 +4,7 @@ export default function GrainOverlay() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-50 opacity-[0.04] mix-blend-multiply"
+      className="pointer-events-none fixed inset-0 z-50 opacity-[0.03] mix-blend-multiply"
       style={{
         backgroundImage: `radial-gradient(transparent, rgba(0,0,0,0.02)), url("data:image/svg+xml;utf8,${GRAIN_SVG}")`,
         backgroundRepeat: "repeat",

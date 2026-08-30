@@ -8,14 +8,21 @@ export const facingValidator = v.union(
   v.literal("right"),
 );
 
+export const gridItemTypeValidator = v.union(
+  v.literal("house"),
+  v.literal("car"),
+  v.literal("pizza"),
+  v.literal("key"),
+  v.literal("pipe"),
+  v.literal("gem"),
+  v.literal("door"),
+  /** Boards saved before the toy drawer shipped. Behaves like a road cone. */
+  v.literal("obstacle"),
+);
+
 export const gridItemValidator = v.object({
   id: v.string(),
-  type: v.union(
-    v.literal("key"),
-    v.literal("door"),
-    v.literal("gem"),
-    v.literal("obstacle"),
-  ),
+  type: gridItemTypeValidator,
   x: v.number(),
   y: v.number(),
 });
@@ -42,6 +49,8 @@ export default defineSchema({
     activeNodeId: v.optional(v.string()),
     sprite: spriteValidator,
     gridItems: v.array(gridItemValidator),
+    backpack: v.optional(v.array(v.string())),
+    /** Pre-backpack field kept so older sandbox rows still validate. */
     inventory: v.optional(v.array(v.string())),
   }).index("by_project", ["projectId"]),
 

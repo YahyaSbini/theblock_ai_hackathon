@@ -1,22 +1,19 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Fredoka } from "next/font/google";
 import "./globals.css";
 import ConvexClientProvider from "./ConvexClientProvider";
 import GrainOverlay from "@/components/ui/GrainOverlay";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const fredoka = Fredoka({
+  variable: "--font-fredoka",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
   title: "Loopi — Visual Agentic AI Studio for Kids",
-  description: "Snap together AI agents and watch them play on a 2D board.",
+  description:
+    "Snap together toy blocks and watch your AI buddy play on a 2D board.",
 };
 
 export default function RootLayout({
@@ -26,9 +23,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+      <body className={`${fredoka.variable} antialiased`}>
         <ConvexClientProvider>{children}</ConvexClientProvider>
         <GrainOverlay />
       </body>

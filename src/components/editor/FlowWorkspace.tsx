@@ -122,10 +122,10 @@ function Workspace({
         isValidConnection={isValidConnection}
         fitView
         proOptions={{ hideAttribution: true }}
-        className="!bg-[#F9F9FB]"
+        className="!bg-[#FAF8F5]"
       >
         <Background variant={BackgroundVariant.Dots} gap={18} size={1.5} color="#E2E4E9" />
-        <Controls className="!rounded-[12px] !border-[1.5px] !border-[#EBECEF] !bg-white !shadow-none" />
+        <Controls className="!rounded-[16px] !border-2 !border-[#E8E5DF] !bg-white !shadow-none" />
       </ReactFlow>
     </RuntimeContext.Provider>
   );

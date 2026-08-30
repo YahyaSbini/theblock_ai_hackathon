@@ -12,7 +12,11 @@ import type { Id } from "./_generated/dataModel";
 import { readWebpage, searchWeb } from "./tools/contextDev";
 import {
   describeSurroundings,
+  homeTile,
+  isBlocking,
+  isCollectible,
   itemAt,
+  routeTo,
   walk,
   type Facing,
   type GridItem,
@@ -42,33 +46,53 @@ interface RunResult {
 }
 
 type ToolKind =
-  | "move_sprite"
-  | "speak"
-  | "check_surroundings"
-  | "search_web"
-  | "read_webpage";
+  | "use_car"
+  | "speak_loud"
+  | "inspect_surroundings"
+  | "go_home"
+  | "deposit_backpack"
+  | "call_web_friend";
+
+/** Home Base exposes two calls, so one node can back several tools. */
+const NODE_TOOLS: Record<string, ToolKind[]> = {
+  use_car: ["use_car"],
+  speak_loud: ["speak_loud"],
+  inspect_surroundings: ["inspect_surroundings"],
+  go_home: ["go_home", "deposit_backpack"],
+  call_web_friend: ["call_web_friend"],
+};
+
+/** Graphs saved before the toybox rename still carry the old tool ids. */
+const LEGACY_TOOL_IDS: Record<string, string> = {
+  move_sprite: "use_car",
+  speak: "speak_loud",
+  check_surroundings: "inspect_surroundings",
+  search_web: "call_web_friend",
+  read_webpage: "call_web_friend",
+};
 
 const TOOL_DEFS: Record<ToolKind, ChatCompletionTool> = {
-  move_sprite: {
+  use_car: {
     type: "function",
     function: {
-      name: "move_sprite",
-      description: "Walk the sprite across the board in one direction.",
+      name: "use_car",
+      description:
+        "Drive across the board in one direction, up to 3 tiles in a single jump.",
       parameters: {
         type: "object",
         properties: {
           direction: { type: "string", enum: ["up", "down", "left", "right"] },
-          steps: { type: "integer", minimum: 1, maximum: 8 },
+          speed: { type: "integer", minimum: 1, maximum: 3 },
         },
-        required: ["direction", "steps"],
+        required: ["direction", "speed"],
       },
     },
   },
-  speak: {
+  speak_loud: {
     type: "function",
     function: {
-      name: "speak",
-      description: "Say something out loud in a speech bubble above the sprite.",
+      name: "speak_loud",
+      description: "Say something out loud in a speech bubble above the agent.",
       parameters: {
         type: "object",
         properties: { message: { type: "string" } },
@@ -76,35 +100,41 @@ const TOOL_DEFS: Record<ToolKind, ChatCompletionTool> = {
       },
     },
   },
-  check_surroundings: {
+  inspect_surroundings: {
     type: "function",
     function: {
-      name: "check_surroundings",
-      description: "Look around and describe the nearby tiles and items.",
+      name: "inspect_surroundings",
+      description: "Look around and describe the nearby tiles and toys.",
       parameters: { type: "object", properties: {} },
     },
   },
-  search_web: {
+  go_home: {
     type: "function",
     function: {
-      name: "search_web",
-      description: "Search the web for a clue or fact.",
-      parameters: {
-        type: "object",
-        properties: { query: { type: "string" } },
-        required: ["query"],
-      },
+      name: "go_home",
+      description: "Travel back to the house tile on the board.",
+      parameters: { type: "object", properties: {} },
     },
   },
-  read_webpage: {
+  deposit_backpack: {
     type: "function",
     function: {
-      name: "read_webpage",
-      description: "Read a web page and return its text.",
+      name: "deposit_backpack",
+      description:
+        "Drop everything in the backpack at home. Only works while standing on the house.",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+  call_web_friend: {
+    type: "function",
+    function: {
+      name: "call_web_friend",
+      description:
+        "Phone a web friend for a clue. Pass a search question or a full URL to read.",
       parameters: {
         type: "object",
-        properties: { url: { type: "string" } },
-        required: ["url"],
+        properties: { query_or_url: { type: "string" } },
+        required: ["query_or_url"],
       },
     },
   },
@@ -141,10 +171,18 @@ function collectTools(nodes: GraphNode[], edges: GraphEdge[]) {
   const toolNodes = new Map<ToolKind, string>();
   for (const node of nodes) {
     if (!reachable.has(node.id)) continue;
-    if (node.type !== "canvasToolNode" && node.type !== "webToolNode") continue;
-    const tool = node.data?.tool as ToolKind | undefined;
-    if (tool && TOOL_DEFS[tool] && !toolNodes.has(tool)) {
-      toolNodes.set(tool, node.id);
+    if (node.type === "webToolNode") {
+      if (!toolNodes.has("call_web_friend")) {
+        toolNodes.set("call_web_friend", node.id);
+      }
+      continue;
+    }
+    if (node.type !== "canvasToolNode") continue;
+    const raw = node.data?.tool;
+    if (typeof raw !== "string") continue;
+    const resolved = LEGACY_TOOL_IDS[raw] ?? raw;
+    for (const tool of NODE_TOOLS[resolved] ?? []) {
+      if (!toolNodes.has(tool)) toolNodes.set(tool, node.id);
     }
   }
   return { goal, toolNodes };
@@ -209,7 +247,7 @@ export const runAgent = action({
           describeSurroundings(
             sandbox.sprite,
             sandbox.gridItems as GridItem[],
-            sandbox.inventory ?? [],
+            sandbox.backpack ?? sandbox.inventory ?? [],
           ),
         ].join("\n\n"),
       },
@@ -383,6 +421,7 @@ async function executeTool(
   sandbox: {
     sprite: { x: number; y: number; facing: Facing; speechText?: string };
     gridItems: GridItem[];
+    backpack?: string[];
     inventory?: string[];
   },
   deadline: number,
@@ -394,11 +433,13 @@ async function executeTool(
     return "Those tool inputs were not valid JSON.";
   }
 
+  const backpack = sandbox.backpack ?? sandbox.inventory ?? [];
+
   switch (toolName) {
-    case "move_sprite": {
+    case "use_car": {
       const direction = (parsed.direction as Facing) ?? "right";
-      const steps = Number(parsed.steps ?? 1);
-      const next = walk(sandbox.sprite, direction, steps, sandbox.gridItems);
+      const speed = Math.max(1, Math.min(3, Number(parsed.speed ?? 1)));
+      const next = walk(sandbox.sprite, direction, speed, sandbox.gridItems);
       await ctx.runMutation(internal.sessions.updateSpritePos, {
         projectId,
         x: next.x,
@@ -406,29 +447,40 @@ async function executeTool(
         facing: direction,
       });
 
-      const landedOn = itemAt(next, sandbox.gridItems);
-      let extra = "";
-      if (landedOn && landedOn.type !== "obstacle") {
-        if (landedOn.type === "key" || landedOn.type === "gem") {
-          await ctx.runMutation(internal.sessions.collectItem, {
-            projectId,
-            itemId: landedOn.id,
-          });
-          extra = ` You picked up the ${landedOn.type}!`;
-        } else if (landedOn.type === "door") {
-          const hasKey = (sandbox.inventory ?? []).includes("key");
-          extra = hasKey
-            ? " You reached the door and your key opens it!"
-            : " You reached the door, but it is locked. You need the key.";
-        }
-      }
-
-      return `Moved ${next.travelled} step(s) ${direction} to (${next.x}, ${next.y}).${
-        next.blocked ? " Something blocked the way." : ""
-      }${extra}`;
+      return `Vroom! Drove ${next.travelled} tile(s) ${direction} to (${next.x}, ${next.y}).${
+        next.blocked ? " A road cone blocked the way." : ""
+      }${await collectAt(ctx, projectId, next, sandbox.gridItems, backpack)}`;
     }
 
-    case "speak": {
+    case "go_home": {
+      const home = homeTile(sandbox.gridItems);
+      if (!home) return "There is no house on the board yet.";
+      const route = routeTo(sandbox.sprite, home, sandbox.gridItems);
+      await ctx.runMutation(internal.sessions.updateSpritePos, {
+        projectId,
+        x: route.x,
+        y: route.y,
+        facing: route.facing,
+      });
+      return route.arrived
+        ? `You are home at (${route.x}, ${route.y}).`
+        : `You got as far as (${route.x}, ${route.y}) — something is in the way home.`;
+    }
+
+    case "deposit_backpack": {
+      const home = homeTile(sandbox.gridItems);
+      if (!home) return "There is no house on the board yet.";
+      if (sandbox.sprite.x !== home.x || sandbox.sprite.y !== home.y) {
+        return "You have to be standing on the house to unpack.";
+      }
+      if (backpack.length === 0) return "Your backpack is already empty.";
+      const dropped = await ctx.runMutation(internal.sessions.emptyBackpack, {
+        projectId,
+      });
+      return `You unpacked ${dropped.join(", ")} at home!`;
+    }
+
+    case "speak_loud": {
       const message = String(parsed.message ?? "");
       await ctx.runMutation(internal.sessions.setSpeech, {
         projectId,
@@ -437,24 +489,45 @@ async function executeTool(
       return `You said: "${message}"`;
     }
 
-    case "check_surroundings":
-      return describeSurroundings(
-        sandbox.sprite,
-        sandbox.gridItems,
-        sandbox.inventory ?? [],
-      );
+    case "inspect_surroundings":
+      return describeSurroundings(sandbox.sprite, sandbox.gridItems, backpack);
 
-    case "search_web":
-      return withDeadline(deadline, (signal) =>
-        searchWeb(String(parsed.query ?? ""), signal),
-      );
-
-    case "read_webpage":
-      return withDeadline(deadline, (signal) =>
-        readWebpage(String(parsed.url ?? ""), signal),
-      );
+    case "call_web_friend": {
+      const input = String(parsed.query_or_url ?? "").trim();
+      if (!input) return "Tell your web friend what to look for.";
+      return /^https?:\/\//i.test(input)
+        ? withDeadline(deadline, (signal) => readWebpage(input, signal))
+        : withDeadline(deadline, (signal) => searchWeb(input, signal));
+    }
 
     default:
       return "That tool is not available.";
   }
+}
+
+/** Picks up whatever the agent just drove onto, or reports the door state. */
+async function collectAt(
+  ctx: ActionCtx,
+  projectId: Id<"projects">,
+  position: { x: number; y: number },
+  gridItems: GridItem[],
+  backpack: string[],
+): Promise<string> {
+  const landedOn = itemAt(position, gridItems);
+  if (!landedOn || isBlocking(landedOn.type)) return "";
+
+  if (isCollectible(landedOn.type)) {
+    await ctx.runMutation(internal.sessions.collectItem, {
+      projectId,
+      itemId: landedOn.id,
+    });
+    return ` You popped the ${landedOn.type} into your backpack!`;
+  }
+  if (landedOn.type === "door") {
+    return backpack.includes("key")
+      ? " You reached the door and your key opens it!"
+      : " You reached the door, but it is locked. You need the key.";
+  }
+  if (landedOn.type === "house") return " You are standing on your house.";
+  return "";
 }

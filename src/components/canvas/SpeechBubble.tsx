@@ -24,8 +24,8 @@ export default function SpeechBubble({
 }) {
   const bubble = (
     <div
-      className="bg-white px-2.5 py-1.5 text-[11px] font-medium leading-snug text-[#1E293B] shadow-[0_2px_8px_rgba(15,23,42,0.08)]"
-      style={{ border: "1.5px solid #EBECEF", borderRadius: "12px" }}
+      className="loopi-pop bg-white px-3 py-1.5 text-[11px] font-semibold leading-snug text-[#1E293B] shadow-[0_3px_10px_rgba(15,23,42,0.1)]"
+      style={{ border: "2px solid #E8E5DF", borderRadius: "18px" }}
     >
       {text}
     </div>
@@ -38,13 +38,13 @@ export default function SpeechBubble({
         placement === "top"
           ? {
               marginTop: "-5px",
-              borderRight: "1.5px solid #EBECEF",
-              borderBottom: "1.5px solid #EBECEF",
+              borderRight: "2px solid #E8E5DF",
+              borderBottom: "2px solid #E8E5DF",
             }
           : {
               marginBottom: "-5px",
-              borderLeft: "1.5px solid #EBECEF",
-              borderTop: "1.5px solid #EBECEF",
+              borderLeft: "2px solid #E8E5DF",
+              borderTop: "2px solid #E8E5DF",
             }
       }
     />

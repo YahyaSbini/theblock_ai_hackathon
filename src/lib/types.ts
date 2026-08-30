@@ -1,6 +1,15 @@
 export type Facing = "up" | "down" | "left" | "right";
 
-export type GridItemType = "key" | "door" | "gem" | "obstacle";
+/** `obstacle` only appears in boards saved before the toy drawer shipped. */
+export type GridItemType =
+  | "house"
+  | "car"
+  | "pizza"
+  | "key"
+  | "pipe"
+  | "gem"
+  | "door"
+  | "obstacle";
 
 export interface GridItem {
   id: string;
@@ -9,6 +18,8 @@ export interface GridItem {
   y: number;
 }
 
+export type AgentAvatar = "🤖" | "🐱" | "🐶" | "🚀";
+
 export interface Sprite {
   x: number;
   y: number;
@@ -16,11 +27,17 @@ export interface Sprite {
   speechText?: string;
 }
 
-export type CanvasToolKind = "move_sprite" | "speak" | "check_surroundings";
-export type WebToolKind = "search_web" | "read_webpage";
+export type CanvasToolKind =
+  | "use_car"
+  | "go_home"
+  | "inspect_surroundings"
+  | "speak_loud";
+export type WebToolKind = "call_web_friend";
+export type ToolKind = CanvasToolKind | WebToolKind;
 
 export interface GoalNodeData extends Record<string, unknown> {
   agentName: string;
+  avatar: AgentAvatar;
   persona: string;
   primaryGoal: string;
 }

@@ -3,33 +3,18 @@
 import { ReactNode } from "react";
 import { X } from "lucide-react";
 import { useGraphEditing } from "@/components/editor/RuntimeContext";
+import type { BlockStyle } from "@/lib/blocks";
 import { cn } from "@/lib/utils";
-
-export interface NodeAccent {
-  bg: string;
-  border: string;
-  text: string;
-}
-
-export const ACCENTS = {
-  goal: { bg: "#FEF3C7", border: "#F59E0B", text: "#92400E" },
-  canvas: { bg: "#DCFCE7", border: "#22C55E", text: "#166534" },
-  web: { bg: "#E0F2FE", border: "#38BDF8", text: "#0369A1" },
-} satisfies Record<string, NodeAccent>;
 
 export default function NodeShell({
   nodeId,
-  accent,
-  icon,
-  label,
+  block,
   active,
   children,
   className,
 }: {
   nodeId: string;
-  accent: NodeAccent;
-  icon: ReactNode;
-  label: string;
+  block: BlockStyle;
   active?: boolean;
   children: ReactNode;
   className?: string;
@@ -39,44 +24,51 @@ export default function NodeShell({
   return (
     <div
       className={cn(
-        "group relative w-[236px] bg-white p-3 transition-shadow",
-        active ? "loopi-active" : "shadow-[0_1px_2px_rgba(15,23,42,0.04)]",
+        "group relative w-[248px] bg-white p-4 transition-shadow",
+        active ? "loopi-active" : "shadow-[0_2px_6px_rgba(30,41,59,0.05)]",
         className,
       )}
       style={{
-        border: "1.5px solid #EBECEF",
-        borderRadius: "16px",
+        border: `2px solid ${active ? block.border : "#E8E5DF"}`,
+        borderRadius: "24px",
       }}
     >
       <div
-        className="mb-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold tracking-wide"
+        className="mb-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-semibold"
         style={{
-          background: accent.bg,
-          color: accent.text,
-          border: `1.5px solid ${accent.border}`,
-          borderRadius: "9999px",
+          background: block.bg,
+          color: block.text,
+          border: `2px solid ${block.border}`,
         }}
       >
-        {icon}
-        {label}
+        <span aria-hidden className="text-[16px] leading-none">
+          {block.emoji}
+        </span>
+        {block.label}
       </div>
       {deleteNode && (
         <button
           type="button"
-          aria-label={`Remove ${label} block`}
-          title={`Remove ${label} block`}
+          aria-label={`Remove ${block.label} block`}
+          title={`Remove ${block.label} block`}
           onPointerDown={(e) => {
             e.stopPropagation();
             deleteNode(nodeId);
           }}
           onClick={() => deleteNode(nodeId)}
-          className="nodrag nopan absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-[#EBECEF] bg-white text-[#94A3B8] opacity-0 transition group-hover:opacity-100 hover:border-[#FECACA] hover:text-[#B91C1C] focus-visible:opacity-100"
+          className="nodrag nopan absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#E8E5DF] bg-white text-[#94A3B8] opacity-0 transition group-hover:opacity-100 hover:border-[#FECACA] hover:text-[#B91C1C] focus-visible:opacity-100"
         >
-          <X size={12} />
+          <X size={14} />
         </button>
       )}
       {children}
     </div>
+  );
+}
+
+export function NodeHint({ children }: { children: ReactNode }) {
+  return (
+    <p className="mt-2 text-[12px] leading-relaxed text-[#64748B]">{children}</p>
   );
 }
 
@@ -94,10 +86,10 @@ export function NodeField({
   multiline?: boolean;
 }) {
   const shared =
-    "nodrag w-full rounded-[10px] border border-[#EBECEF] bg-[#F9F9FB] px-2 py-1.5 text-[12px] text-[#1E293B] outline-none placeholder:text-[#94A3B8] focus:border-[#C7D2FE]";
+    "nodrag w-full rounded-2xl border-2 border-[#E8E5DF] bg-[#FAF8F5] px-3 py-2 text-[13px] text-[#1E293B] outline-none placeholder:text-[#A8A29E] focus:border-[#C084FC]";
   return (
-    <label className="mb-2 block last:mb-0">
-      <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-[#64748B]">
+    <label className="mb-3 block last:mb-0">
+      <span className="mb-1.5 block text-[12px] font-semibold text-[#64748B]">
         {label}
       </span>
       {multiline ? (
@@ -133,11 +125,11 @@ export function NodeSelect<T extends string>({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-[#64748B]">
+      <span className="mb-1.5 block text-[12px] font-semibold text-[#64748B]">
         {label}
       </span>
       <select
-        className="nodrag w-full rounded-[10px] border border-[#EBECEF] bg-[#F9F9FB] px-2 py-1.5 text-[12px] text-[#1E293B] outline-none focus:border-[#C7D2FE]"
+        className="nodrag w-full rounded-2xl border-2 border-[#E8E5DF] bg-[#FAF8F5] px-3 py-2 text-[13px] text-[#1E293B] outline-none focus:border-[#C084FC]"
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
       >
