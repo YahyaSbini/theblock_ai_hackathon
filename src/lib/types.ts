@@ -53,6 +53,6 @@ export interface WebToolNodeData extends Record<string, unknown> {
 export type LoopiNodeType = "goalNode" | "canvasToolNode" | "webToolNode";
 
 export const GRID_SIZE = 8;
-export const MAX_AGENT_STEPS = 8;
-export const AGENT_TIMEOUT_MS = 30_000;
+export const MAX_AGENT_STEPS = 20;
+export const AGENT_TIMEOUT_MS = 120_000;
 export const MAX_SCRAPE_CHARS = 6000; // ~1500 tokens

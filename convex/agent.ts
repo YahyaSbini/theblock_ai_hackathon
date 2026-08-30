@@ -22,9 +22,9 @@ import {
   type GridItem,
 } from "./tools/canvasOps";
 
-const MAX_STEPS = 8;
+const MAX_STEPS = 20;
 const STOPPED_MESSAGE = "Okay, I stopped!";
-const TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 120_000;
 const MODEL = process.env.LOOPI_MODEL ?? "mistral-small-latest";
 const BASE_URL = "https://api.mistral.ai/v1";
 
@@ -244,6 +244,7 @@ export const runAgent = action({
           `Your mission: ${primaryGoal}`,
           "Use the tools you have to act. Keep every spoken message short, kind, and simple.",
           "Never describe an action in words instead of calling its tool. If the mission mentions going home or unpacking, call go_home and then deposit_backpack, and never say you are home or unpacked until those tools have run.",
+          "Every move reports where you are and what is around you. If a direction is blocked, never repeat that same move — go around the road cones by driving on another axis first.",
           `You have at most ${MAX_STEPS} tool calls. When the mission is done, reply with a short sentence instead of calling a tool.`,
           describeSurroundings(
             sandbox.sprite,
@@ -453,9 +454,25 @@ async function executeTool(
         facing: direction,
       });
 
-      return `Vroom! Drove ${next.travelled} tile(s) ${direction} to (${next.x}, ${next.y}).${
-        next.blocked ? " A road cone blocked the way." : ""
-      }${await collectAt(ctx, projectId, next, sandbox.gridItems, backpack)}`;
+      const picked = await collectAt(
+        ctx,
+        projectId,
+        next,
+        sandbox.gridItems,
+        backpack,
+      );
+      const move =
+        next.travelled === 0
+          ? `You could not drive ${direction} — ${next.blocked ? "a road cone or the board edge is right there" : "nothing moved"}. Pick another direction.`
+          : `Vroom! Drove ${next.travelled} tile(s) ${direction} to (${next.x}, ${next.y}).${
+              next.blocked ? " Then a road cone stopped you." : ""
+            }`;
+
+      return `${move}${picked}\n\n${describeSurroundings(
+        { ...next, facing: direction },
+        sandbox.gridItems,
+        backpack,
+      )}`;
     }
 
     case "go_home": {
@@ -468,9 +485,21 @@ async function executeTool(
         y: route.y,
         facing: route.facing,
       });
+
+      let picked = "";
+      for (const tile of route.path) {
+        picked += await collectAt(
+          ctx,
+          projectId,
+          tile,
+          sandbox.gridItems,
+          backpack,
+        );
+      }
+
       return route.arrived
-        ? `You are home at (${route.x}, ${route.y}).`
-        : `You got as far as (${route.x}, ${route.y}) — something is in the way home.`;
+        ? `You drove home to (${route.x}, ${route.y}).${picked}`
+        : `You got as far as (${route.x}, ${route.y}) — the house is walled in by road cones.${picked}`;
     }
 
     case "deposit_backpack": {

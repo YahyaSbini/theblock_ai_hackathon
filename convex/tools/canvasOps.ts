@@ -120,31 +120,86 @@ export function homeTile(gridItems: GridItem[]): GridItem | undefined {
   return gridItems.find((i) => i.type === "house");
 }
 
-/** Straight-line path home, one axis at a time, stopping at whatever blocks it. */
+const key = (x: number, y: number) => `${x},${y}`;
+
+/** Shortest walkable path to the target, or the closest reachable tile to it. */
+export function findPath(
+  from: { x: number; y: number },
+  target: { x: number; y: number },
+  gridItems: GridItem[],
+): { x: number; y: number }[] {
+  const walls = new Set(
+    gridItems.filter((i) => isBlocking(i.type)).map((i) => key(i.x, i.y)),
+  );
+
+  const cameFrom = new Map<string, string | null>([[key(from.x, from.y), null]]);
+  const queue: { x: number; y: number }[] = [{ x: from.x, y: from.y }];
+  let closest = { x: from.x, y: from.y };
+  let closestDistance =
+    Math.abs(from.x - target.x) + Math.abs(from.y - target.y);
+
+  while (queue.length) {
+    const current = queue.shift()!;
+    if (current.x === target.x && current.y === target.y) {
+      closest = current;
+      break;
+    }
+    for (const dir of Object.keys(DELTA) as Facing[]) {
+      const nx = current.x + DELTA[dir].dx;
+      const ny = current.y + DELTA[dir].dy;
+      if (nx < 0 || ny < 0 || nx >= GRID_SIZE || ny >= GRID_SIZE) continue;
+      if (walls.has(key(nx, ny)) || cameFrom.has(key(nx, ny))) continue;
+      cameFrom.set(key(nx, ny), key(current.x, current.y));
+      queue.push({ x: nx, y: ny });
+      const distance = Math.abs(nx - target.x) + Math.abs(ny - target.y);
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closest = { x: nx, y: ny };
+      }
+    }
+  }
+
+  const path: { x: number; y: number }[] = [];
+  let cursor: string | null = key(closest.x, closest.y);
+  while (cursor && cursor !== key(from.x, from.y)) {
+    const [cx, cy] = cursor.split(",").map(Number);
+    path.unshift({ x: cx, y: cy });
+    cursor = cameFrom.get(cursor) ?? null;
+  }
+  return path;
+}
+
+/** Walks around road cones toward the target, ending as close to it as possible. */
 export function routeTo(
   from: { x: number; y: number },
   target: { x: number; y: number },
   gridItems: GridItem[],
-): { x: number; y: number; facing: Facing; arrived: boolean } {
-  let { x, y } = from;
+): {
+  x: number;
+  y: number;
+  facing: Facing;
+  arrived: boolean;
+  path: { x: number; y: number }[];
+} {
+  const path = findPath(from, target, gridItems);
+  const last = path[path.length - 1] ?? { x: from.x, y: from.y };
+  const previous = path.length > 1 ? path[path.length - 2] : from;
+
   let facing: Facing = "right";
-
-  const legs: { direction: Facing; steps: number }[] = [
-    {
-      direction: target.x >= x ? "right" : "left",
-      steps: Math.abs(target.x - x),
-    },
-    { direction: target.y >= y ? "down" : "up", steps: Math.abs(target.y - y) },
-  ];
-
-  for (const leg of legs) {
-    if (leg.steps === 0) continue;
-    facing = leg.direction;
-    const result = walk({ x, y }, leg.direction, leg.steps, gridItems);
-    x = result.x;
-    y = result.y;
-    if (result.blocked) break;
+  for (const dir of Object.keys(DELTA) as Facing[]) {
+    if (
+      previous.x + DELTA[dir].dx === last.x &&
+      previous.y + DELTA[dir].dy === last.y
+    ) {
+      facing = dir;
+    }
   }
 
-  return { x, y, facing, arrived: x === target.x && y === target.y };
+  return {
+    x: last.x,
+    y: last.y,
+    facing,
+    arrived: last.x === target.x && last.y === target.y,
+    path,
+  };
 }
