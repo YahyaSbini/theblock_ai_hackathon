@@ -94,15 +94,21 @@ export function useLoopiProject() {
     [projectId, saveGraph],
   );
 
-  // A debounced edit must still reach Convex if the kid closes the tab right after making it.
+  // A debounced edit must still reach Convex if the kid leaves right after making it.
+  // `visibilitychange` is the last event guaranteed to fire on mobile/tab teardown.
   useEffect(() => {
     const flush = () => {
       if (!pendingSave.current) return;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       pendingSave.current();
     };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", flush);
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pagehide", flush);
       flush();
     };
@@ -115,8 +121,8 @@ export function useLoopiProject() {
     setNotice(null);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     pendingSave.current = null;
-    await saveGraph({ projectId, nodes, edges });
     try {
+      await saveGraph({ projectId, nodes, edges });
       const result = await runAgentAction({ projectId });
       if (result.status !== "answered") setNotice(result.finalMessage);
     } catch (e) {

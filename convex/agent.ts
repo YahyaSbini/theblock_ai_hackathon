@@ -271,8 +271,13 @@ export const runAgent = action({
         }
 
         let stopped = false;
+        let timedOut = false;
         for (const call of calls) {
           if (call.type !== "function") continue;
+          if (Date.now() >= deadline) {
+            timedOut = true;
+            break;
+          }
           if (await isStopped(ctx, projectId)) {
             stopped = true;
             break;
@@ -322,6 +327,11 @@ export const runAgent = action({
         if (stopped) {
           finalMessage = STOPPED_MESSAGE;
           status = "stopped";
+          break;
+        }
+        if (timedOut) {
+          finalMessage = "That took too long — let's try again!";
+          status = "timeout";
           break;
         }
       }
