@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  /* Loopi — Minimalist Grainy Kid-Tech */
+  --canvas-bg: #f9f9fb;
+  --surface-node: #ffffff;
+  --border-subtle: #ebecef;
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+
+  --goal-bg: #fef3c7;
+  --goal-border: #f59e0b;
+  --goal-text: #92400e;
+
+  --tool-bg: #dcfce7;
+  --tool-border: #22c55e;
+  --tool-text: #166534;
+
+  --web-bg: #e0f2fe;
+  --web-border: #38bdf8;
+  --web-text: #0369a1;
+
+  --runtime-ring: #6366f1;
+  --runtime-glow: rgba(99, 102, 241, 0.15);
+
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas-bg);
+  --color-surface: var(--surface-node);
+  --color-subtle: var(--border-subtle);
+  --color-ink: var(--text-primary);
+  --color-ink-soft: var(--text-secondary);
+
+  --color-goal: var(--goal-bg);
+  --color-goal-border: var(--goal-border);
+  --color-goal-ink: var(--goal-text);
+
+  --color-tool: var(--tool-bg);
+  --color-tool-border: var(--tool-border);
+  --color-tool-ink: var(--tool-text);
+
+  --color-web: var(--web-bg);
+  --color-web-border: var(--web-border);
+  --color-web-ink: var(--web-text);
+
+  --color-runtime: var(--runtime-ring);
+
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--canvas-bg);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+@keyframes loopi-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px var(--runtime-ring), 0 0 0 8px var(--runtime-glow);
+  }
+  50% {
+    box-shadow: 0 0 0 2px var(--runtime-ring), 0 0 0 16px transparent;
+  }
+}
+
+.loopi-active {
+  animation: loopi-pulse 1.4s ease-in-out infinite;
+}
