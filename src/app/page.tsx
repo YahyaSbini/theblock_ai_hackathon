@@ -39,7 +39,7 @@ export default function StudioPage() {
       const node: Node = {
         id: `${type}-${Date.now()}`,
         type,
-        position: { x: 120 + nodes.length * 24, y: 480 },
+        position: { x: 120 + nodes.length * 24, y: 620 },
         data: { ...NEW_NODE_DATA[type] },
       };
       onGraphChange([...nodes, node], edges);

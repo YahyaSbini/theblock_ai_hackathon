@@ -24,6 +24,23 @@ const TIMEOUT_MS = 30_000;
 const MODEL = process.env.LOOPI_MODEL ?? "mistral-small-latest";
 const BASE_URL = "https://api.mistral.ai/v1";
 
+/** "answered" is spoken by the sprite; every other outcome needs a UI notice. */
+const runStatusValidator = v.union(
+  v.literal("answered"),
+  v.literal("blocked"),
+  v.literal("stopped"),
+  v.literal("timeout"),
+  v.literal("exhausted"),
+);
+
+type RunStatus = "answered" | "blocked" | "stopped" | "timeout" | "exhausted";
+
+interface RunResult {
+  finalMessage: string;
+  steps: number;
+  status: RunStatus;
+}
+
 type ToolKind =
   | "move_sprite"
   | "speak"
@@ -135,8 +152,12 @@ function collectTools(nodes: GraphNode[], edges: GraphEdge[]) {
 
 export const runAgent = action({
   args: { projectId: v.id("projects") },
-  returns: v.object({ finalMessage: v.string(), steps: v.number() }),
-  handler: async (ctx, args): Promise<{ finalMessage: string; steps: number }> => {
+  returns: v.object({
+    finalMessage: v.string(),
+    steps: v.number(),
+    status: runStatusValidator,
+  }),
+  handler: async (ctx, args): Promise<RunResult> => {
     const projectId = args.projectId as Id<"projects">;
     const deadline = Date.now() + TIMEOUT_MS;
 
@@ -153,12 +174,17 @@ export const runAgent = action({
     const { goal, toolNodes } = collectTools(nodes, edges);
 
     if (!goal) {
-      return { finalMessage: "Add an Agent Brain block first!", steps: 0 };
+      return {
+        finalMessage: "Add an Agent Brain block first!",
+        steps: 0,
+        status: "blocked",
+      };
     }
     if (toolNodes.size === 0) {
       return {
         finalMessage: "Connect at least one action block to the brain!",
         steps: 0,
+        status: "blocked",
       };
     }
 
@@ -199,15 +225,18 @@ export const runAgent = action({
 
     let steps = 0;
     let finalMessage = "I ran out of steps for now!";
+    let status: RunStatus = "exhausted";
 
     try {
       for (steps = 0; steps < MAX_STEPS; steps++) {
         if (Date.now() > deadline) {
           finalMessage = "That took too long — let's try again!";
+          status = "timeout";
           break;
         }
         if (await isStopped(ctx, projectId)) {
           finalMessage = STOPPED_MESSAGE;
+          status = "stopped";
           break;
         }
 
@@ -224,6 +253,7 @@ export const runAgent = action({
         const calls = choice.tool_calls ?? [];
         if (calls.length === 0) {
           finalMessage = choice.content ?? "All done!";
+          status = "answered";
           await ctx.runMutation(internal.sessions.setSpeech, {
             projectId,
             text: finalMessage,
@@ -278,6 +308,7 @@ export const runAgent = action({
 
         if (stopped) {
           finalMessage = STOPPED_MESSAGE;
+          status = "stopped";
           break;
         }
       }
@@ -292,7 +323,7 @@ export const runAgent = action({
       });
     }
 
-    return { finalMessage, steps };
+    return { finalMessage, steps, status };
   },
 });
 

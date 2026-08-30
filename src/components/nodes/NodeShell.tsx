@@ -65,6 +65,10 @@ export default function NodeShell({
           type="button"
           aria-label={`Remove ${label} block`}
           title={`Remove ${label} block`}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            deleteNode(nodeId);
+          }}
           onClick={() => deleteNode(nodeId)}
           className="nodrag nopan absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-[#EBECEF] bg-white text-[#94A3B8] opacity-0 transition group-hover:opacity-100 hover:border-[#FECACA] hover:text-[#B91C1C] focus-visible:opacity-100"
         >

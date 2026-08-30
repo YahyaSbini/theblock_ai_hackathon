@@ -39,6 +39,10 @@ export default function DeletableEdge({
             type="button"
             aria-label="Remove connection"
             title="Remove connection"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              deleteEdge(id);
+            }}
             onClick={() => deleteEdge(id)}
             className="nodrag nopan pointer-events-auto flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-[#EBECEF] bg-white text-[#CBD5E1] opacity-60 transition hover:border-[#FECACA] hover:text-[#B91C1C] hover:opacity-100 focus-visible:opacity-100"
             style={{

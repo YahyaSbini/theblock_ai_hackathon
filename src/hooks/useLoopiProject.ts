@@ -99,7 +99,7 @@ export function useLoopiProject() {
     await saveGraph({ projectId, nodes, edges });
     try {
       const result = await runAgentAction({ projectId });
-      if (result.steps === 0) setNotice(result.finalMessage);
+      if (result.status !== "answered") setNotice(result.finalMessage);
     } catch (e) {
       setError((e as Error).message);
       await setRunning({ projectId, isRunning: false });

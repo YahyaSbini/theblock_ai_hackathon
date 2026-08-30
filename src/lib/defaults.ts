@@ -15,25 +15,25 @@ export const DEFAULT_NODES: Node[] = [
   {
     id: "tool-move",
     type: "canvasToolNode",
-    position: { x: -160, y: 300 },
+    position: { x: -200, y: 400 },
     data: { tool: "move_sprite" },
   },
   {
     id: "tool-look",
     type: "canvasToolNode",
-    position: { x: 110, y: 300 },
+    position: { x: 80, y: 400 },
     data: { tool: "check_surroundings" },
   },
   {
     id: "tool-say",
     type: "canvasToolNode",
-    position: { x: 380, y: 300 },
+    position: { x: 360, y: 400 },
     data: { tool: "speak" },
   },
   {
     id: "web-search",
     type: "webToolNode",
-    position: { x: 650, y: 300 },
+    position: { x: 640, y: 400 },
     data: { tool: "search_web" },
   },
 ];
