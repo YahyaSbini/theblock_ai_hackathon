@@ -20,7 +20,8 @@ import {
 
 const MAX_STEPS = 8;
 const TIMEOUT_MS = 30_000;
-const MODEL = "gpt-4o-mini";
+const MODEL = process.env.LOOPI_MODEL ?? "mistral-small-latest";
+const BASE_URL = "https://api.mistral.ai/v1";
 
 type ToolKind =
   | "move_sprite"
@@ -160,9 +161,9 @@ export const runAgent = action({
       };
     }
 
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) throw new Error("OPENAI_API_KEY is not set");
-    const openai = new OpenAI({ apiKey });
+    const apiKey = process.env.MISTRAL_API_KEY;
+    if (!apiKey) throw new Error("MISTRAL_API_KEY is not set");
+    const llm = new OpenAI({ apiKey, baseURL: BASE_URL });
 
     const agentName = (goal.data?.agentName as string) || "Loopi";
     const persona =
@@ -205,7 +206,7 @@ export const runAgent = action({
           break;
         }
 
-        const completion = await openai.chat.completions.create({
+        const completion = await llm.chat.completions.create({
           model: MODEL,
           messages,
           tools,

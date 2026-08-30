@@ -1,0 +1,133 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Edge, Node } from "@xyflow/react";
+import { useAction, useConvex, useMutation, useQuery } from "convex/react";
+import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
+import {
+  DEFAULT_EDGES,
+  DEFAULT_GRID_ITEMS,
+  DEFAULT_NODES,
+  DEFAULT_SPRITE,
+} from "@/lib/defaults";
+import type { GridItem, Sprite } from "@/lib/types";
+
+const SAVE_DEBOUNCE_MS = 400;
+
+/**
+ * Owns the Convex-backed project: loads the graph once, debounces writes back,
+ * and exposes live sandbox state for the board.
+ */
+export function useLoopiProject() {
+  const convex = useConvex();
+  const [projectId, setProjectId] = useState<Id<"projects"> | null>(null);
+  const [nodes, setNodes] = useState<Node[]>(DEFAULT_NODES);
+  const [edges, setEdges] = useState<Edge[]>(DEFAULT_EDGES);
+  const [error, setError] = useState<string | null>(null);
+  const loadedRef = useRef(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const ensureProject = useMutation(api.sessions.ensureProject);
+  const saveGraph = useMutation(api.sessions.saveGraph);
+  const resetGrid = useMutation(api.sessions.resetGrid);
+  const setRunning = useMutation(api.sessions.setRunning);
+  const runAgentAction = useAction(api.agent.runAgent);
+
+  useEffect(() => {
+    if (!convex) return;
+    let cancelled = false;
+    ensureProject({})
+      .then(async (id) => {
+        if (cancelled) return;
+        setProjectId(id);
+        const project = await convex.query(api.sessions.getProject, {
+          projectId: id,
+        });
+        const storedNodes = (project?.nodes ?? []) as Node[];
+        const storedEdges = (project?.edges ?? []) as Edge[];
+        if (storedNodes.length > 0) {
+          setNodes(storedNodes);
+          setEdges(storedEdges);
+        } else {
+          await saveGraph({
+            projectId: id,
+            nodes: DEFAULT_NODES,
+            edges: DEFAULT_EDGES,
+          });
+        }
+        loadedRef.current = true;
+      })
+      .catch((e: Error) => setError(e.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [convex, ensureProject, saveGraph]);
+
+  const sandbox = useQuery(
+    api.sessions.getSandboxState,
+    projectId ? { projectId } : "skip",
+  );
+  const logs = useQuery(
+    api.sessions.getExecutionLogs,
+    projectId ? { projectId } : "skip",
+  );
+
+  const onGraphChange = useCallback(
+    (nextNodes: Node[], nextEdges: Edge[]) => {
+      setNodes(nextNodes);
+      setEdges(nextEdges);
+      if (!projectId || !loadedRef.current) return;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => {
+        void saveGraph({
+          projectId,
+          nodes: nextNodes,
+          edges: nextEdges,
+        });
+      }, SAVE_DEBOUNCE_MS);
+    },
+    [projectId, saveGraph],
+  );
+
+  const run = useCallback(async () => {
+    if (!projectId) return;
+    setError(null);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    await saveGraph({ projectId, nodes, edges });
+    try {
+      await runAgentAction({ projectId });
+    } catch (e) {
+      setError((e as Error).message);
+      await setRunning({ projectId, isRunning: false });
+    }
+  }, [projectId, nodes, edges, saveGraph, runAgentAction, setRunning]);
+
+  const stop = useCallback(async () => {
+    if (!projectId) return;
+    await setRunning({ projectId, isRunning: false });
+  }, [projectId, setRunning]);
+
+  const reset = useCallback(async () => {
+    if (!projectId) return;
+    setError(null);
+    await resetGrid({ projectId });
+  }, [projectId, resetGrid]);
+
+  return {
+    projectId,
+    nodes,
+    edges,
+    onGraphChange,
+    sprite: (sandbox?.sprite ?? DEFAULT_SPRITE) as Sprite,
+    gridItems: (sandbox?.gridItems ?? DEFAULT_GRID_ITEMS) as GridItem[],
+    inventory: sandbox?.inventory ?? [],
+    isRunning: sandbox?.isRunning ?? false,
+    activeNodeId: sandbox?.activeNodeId,
+    logs: logs ?? [],
+    error,
+    run,
+    stop,
+    reset,
+  };
+}
