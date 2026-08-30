@@ -32,6 +32,8 @@ export default defineSchema({
     title: v.string(),
     nodes: v.any(),
     edges: v.any(),
+    /** False until the studio seeds the starter graph, so an emptied board stays empty. */
+    graphInitialized: v.optional(v.boolean()),
   }),
 
   sandboxState: defineTable({

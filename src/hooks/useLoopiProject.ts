@@ -27,6 +27,7 @@ export function useLoopiProject() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const loadedRef = useRef(false);
+  const runningRef = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const ensureProject = useMutation(api.sessions.ensureProject);
@@ -45,11 +46,9 @@ export function useLoopiProject() {
         const project = await convex.query(api.sessions.getProject, {
           projectId: id,
         });
-        const storedNodes = (project?.nodes ?? []) as Node[];
-        const storedEdges = (project?.edges ?? []) as Edge[];
-        if (storedNodes.length > 0) {
-          setNodes(storedNodes);
-          setEdges(storedEdges);
+        if (project?.graphInitialized) {
+          setNodes((project.nodes ?? []) as Node[]);
+          setEdges((project.edges ?? []) as Edge[]);
         } else {
           await saveGraph({
             projectId: id,
@@ -92,7 +91,8 @@ export function useLoopiProject() {
   );
 
   const run = useCallback(async () => {
-    if (!projectId) return;
+    if (!projectId || runningRef.current) return;
+    runningRef.current = true;
     setError(null);
     setNotice(null);
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -103,6 +103,8 @@ export function useLoopiProject() {
     } catch (e) {
       setError((e as Error).message);
       await setRunning({ projectId, isRunning: false });
+    } finally {
+      runningRef.current = false;
     }
   }, [projectId, nodes, edges, saveGraph, runAgentAction, setRunning]);
 

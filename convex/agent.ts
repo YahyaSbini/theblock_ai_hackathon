@@ -224,11 +224,12 @@ export const runAgent = action({
     });
 
     let steps = 0;
+    let toolCalls = 0;
     let finalMessage = "I ran out of steps for now!";
     let status: RunStatus = "exhausted";
 
     try {
-      for (steps = 0; steps < MAX_STEPS; steps++) {
+      for (steps = 0; steps < MAX_STEPS && toolCalls < MAX_STEPS; steps++) {
         if (Date.now() > deadline) {
           finalMessage = "That took too long — let's try again!";
           status = "timeout";
@@ -240,12 +241,20 @@ export const runAgent = action({
           break;
         }
 
-        const completion = await llm.chat.completions.create({
-          model: MODEL,
-          messages,
-          tools,
-          tool_choice: "auto",
-        });
+        let completion;
+        try {
+          completion = await llm.chat.completions.create(
+            { model: MODEL, messages, tools, tool_choice: "auto" },
+            { signal: AbortSignal.timeout(deadline - Date.now()) },
+          );
+        } catch (e) {
+          if (Date.now() >= deadline) {
+            finalMessage = "That took too long — let's try again!";
+            status = "timeout";
+            break;
+          }
+          throw e;
+        }
 
         const choice = completion.choices[0].message;
         messages.push(choice);
@@ -268,6 +277,9 @@ export const runAgent = action({
             stopped = true;
             break;
           }
+          // A completion can return several calls at once; each one spends a step.
+          if (toolCalls >= MAX_STEPS) break;
+          toolCalls++;
           const toolName = call.function.name as ToolKind;
           const nodeId = toolNodes.get(toolName);
           const rawArgs = call.function.arguments || "{}";
@@ -369,9 +381,9 @@ async function executeTool(
       let extra = "";
       if (landedOn && landedOn.type !== "obstacle") {
         if (landedOn.type === "key" || landedOn.type === "gem") {
-          await ctx.runMutation(internal.sessions.addToInventory, {
+          await ctx.runMutation(internal.sessions.collectItem, {
             projectId,
-            item: landedOn.type,
+            itemId: landedOn.id,
           });
           extra = ` You picked up the ${landedOn.type}!`;
         } else if (landedOn.type === "door") {

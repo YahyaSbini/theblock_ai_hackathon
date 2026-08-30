@@ -62,6 +62,7 @@ export const saveGraph = mutation({
     await ctx.db.patch(args.projectId, {
       nodes: args.nodes,
       edges: args.edges,
+      graphInitialized: true,
     });
     return null;
   },
@@ -190,8 +191,9 @@ export const updateSpritePos = internalMutation({
   },
 });
 
-export const addToInventory = internalMutation({
-  args: { projectId: v.id("projects"), item: v.string() },
+/** Moves a board item into the backpack so it stops rendering on the grid. */
+export const collectItem = internalMutation({
+  args: { projectId: v.id("projects"), itemId: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
     const sandbox = await ctx.db
@@ -199,9 +201,15 @@ export const addToInventory = internalMutation({
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
       .unique();
     if (!sandbox) return null;
+    const item = sandbox.gridItems.find((g) => g.id === args.itemId);
+    if (!item) return null;
     const inventory = sandbox.inventory ?? [];
-    if (inventory.includes(args.item)) return null;
-    await ctx.db.patch(sandbox._id, { inventory: [...inventory, args.item] });
+    await ctx.db.patch(sandbox._id, {
+      gridItems: sandbox.gridItems.filter((g) => g.id !== args.itemId),
+      inventory: inventory.includes(item.type)
+        ? inventory
+        : [...inventory, item.type],
+    });
     return null;
   },
 });
