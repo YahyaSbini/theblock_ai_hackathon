@@ -32,12 +32,16 @@ interface SearchResponse {
 }
 
 /** Scrapes a page into LLM-friendly Markdown via Context.dev. */
-export async function readWebpage(url: string): Promise<string> {
+export async function readWebpage(
+  url: string,
+  signal?: AbortSignal,
+): Promise<string> {
   const endpoint = new URL(`${API_BASE}/web/scrape/markdown`);
   endpoint.searchParams.set("url", url);
 
   const response = await fetch(endpoint, {
     headers: { Authorization: `Bearer ${apiKey()}` },
+    signal,
   });
   const data = (await response.json()) as ScrapeResponse;
 
@@ -48,7 +52,10 @@ export async function readWebpage(url: string): Promise<string> {
 }
 
 /** Runs a web search via Context.dev and returns a compact result list. */
-export async function searchWeb(query: string): Promise<string> {
+export async function searchWeb(
+  query: string,
+  signal?: AbortSignal,
+): Promise<string> {
   const response = await fetch(`${API_BASE}/web/search`, {
     method: "POST",
     headers: {
@@ -56,6 +63,7 @@ export async function searchWeb(query: string): Promise<string> {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ query, numResults: 10 }),
+    signal,
   });
   const data = (await response.json()) as SearchResponse;
 

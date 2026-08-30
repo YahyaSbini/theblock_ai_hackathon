@@ -295,6 +295,7 @@ export const runAgent = action({
             toolName,
             rawArgs,
             sandbox,
+            deadline,
           );
 
           const refreshed = await ctx.runQuery(internal.sessions.readSandbox, {
@@ -347,6 +348,23 @@ async function isStopped(ctx: ActionCtx, projectId: Id<"projects">) {
   return sandbox ? !sandbox.isRunning : true;
 }
 
+/** Keeps web lookups inside the run's 30s budget instead of hanging on a stalled provider. */
+async function withDeadline(
+  deadline: number,
+  call: (signal: AbortSignal) => Promise<string>,
+): Promise<string> {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0) return "That lookup ran out of time.";
+  try {
+    return await call(AbortSignal.timeout(remaining));
+  } catch (e) {
+    if ((e as Error).name === "TimeoutError" || Date.now() >= deadline) {
+      return "That lookup ran out of time.";
+    }
+    throw e;
+  }
+}
+
 async function executeTool(
   ctx: ActionCtx,
   projectId: Id<"projects">,
@@ -357,6 +375,7 @@ async function executeTool(
     gridItems: GridItem[];
     inventory?: string[];
   },
+  deadline: number,
 ): Promise<string> {
   let parsed: Record<string, unknown> = {};
   try {
@@ -416,10 +435,14 @@ async function executeTool(
       );
 
     case "search_web":
-      return searchWeb(String(parsed.query ?? ""));
+      return withDeadline(deadline, (signal) =>
+        searchWeb(String(parsed.query ?? ""), signal),
+      );
 
     case "read_webpage":
-      return readWebpage(String(parsed.url ?? ""));
+      return withDeadline(deadline, (signal) =>
+        readWebpage(String(parsed.url ?? ""), signal),
+      );
 
     default:
       return "That tool is not available.";

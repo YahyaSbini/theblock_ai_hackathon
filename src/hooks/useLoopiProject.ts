@@ -29,6 +29,7 @@ export function useLoopiProject() {
   const loadedRef = useRef(false);
   const runningRef = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSave = useRef<(() => void) | null>(null);
 
   const ensureProject = useMutation(api.sessions.ensureProject);
   const saveGraph = useMutation(api.sessions.saveGraph);
@@ -79,16 +80,33 @@ export function useLoopiProject() {
       setEdges(nextEdges);
       if (!projectId || !loadedRef.current) return;
       if (saveTimer.current) clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(() => {
+      const flush = () => {
+        pendingSave.current = null;
         void saveGraph({
           projectId,
           nodes: nextNodes,
           edges: nextEdges,
         });
-      }, SAVE_DEBOUNCE_MS);
+      };
+      pendingSave.current = flush;
+      saveTimer.current = setTimeout(flush, SAVE_DEBOUNCE_MS);
     },
     [projectId, saveGraph],
   );
+
+  // A debounced edit must still reach Convex if the kid closes the tab right after making it.
+  useEffect(() => {
+    const flush = () => {
+      if (!pendingSave.current) return;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      pendingSave.current();
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   const run = useCallback(async () => {
     if (!projectId || runningRef.current) return;
@@ -96,6 +114,7 @@ export function useLoopiProject() {
     setError(null);
     setNotice(null);
     if (saveTimer.current) clearTimeout(saveTimer.current);
+    pendingSave.current = null;
     await saveGraph({ projectId, nodes, edges });
     try {
       const result = await runAgentAction({ projectId });
