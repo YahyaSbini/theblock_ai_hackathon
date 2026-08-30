@@ -8,13 +8,23 @@
  * @module
  */
 
+import type * as agent from "../agent.js";
+import type * as sessions from "../sessions.js";
+import type * as tools_canvasOps from "../tools/canvasOps.js";
+import type * as tools_contextDev from "../tools/contextDev.js";
+
 import type {
   ApiFromModules,
   FilterApi,
   FunctionReference,
 } from "convex/server";
 
-declare const fullApi: ApiFromModules<{}>;
+declare const fullApi: ApiFromModules<{
+  agent: typeof agent;
+  sessions: typeof sessions;
+  "tools/canvasOps": typeof tools_canvasOps;
+  "tools/contextDev": typeof tools_contextDev;
+}>;
 
 /**
  * A utility for referencing Convex functions in your app's public API.
