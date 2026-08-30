@@ -25,6 +25,7 @@ export function useLoopiProject() {
   const [nodes, setNodes] = useState<Node[]>(DEFAULT_NODES);
   const [edges, setEdges] = useState<Edge[]>(DEFAULT_EDGES);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const loadedRef = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -93,10 +94,12 @@ export function useLoopiProject() {
   const run = useCallback(async () => {
     if (!projectId) return;
     setError(null);
+    setNotice(null);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     await saveGraph({ projectId, nodes, edges });
     try {
-      await runAgentAction({ projectId });
+      const result = await runAgentAction({ projectId });
+      if (result.steps === 0) setNotice(result.finalMessage);
     } catch (e) {
       setError((e as Error).message);
       await setRunning({ projectId, isRunning: false });
@@ -111,6 +114,7 @@ export function useLoopiProject() {
   const reset = useCallback(async () => {
     if (!projectId) return;
     setError(null);
+    setNotice(null);
     await resetGrid({ projectId });
   }, [projectId, resetGrid]);
 
@@ -126,6 +130,7 @@ export function useLoopiProject() {
     activeNodeId: sandbox?.activeNodeId,
     logs: logs ?? [],
     error,
+    notice,
     run,
     stop,
     reset,

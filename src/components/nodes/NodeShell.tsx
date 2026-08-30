@@ -1,6 +1,8 @@
 "use client";
 
 import { ReactNode } from "react";
+import { X } from "lucide-react";
+import { useGraphEditing } from "@/components/editor/RuntimeContext";
 import { cn } from "@/lib/utils";
 
 export interface NodeAccent {
@@ -16,6 +18,7 @@ export const ACCENTS = {
 } satisfies Record<string, NodeAccent>;
 
 export default function NodeShell({
+  nodeId,
   accent,
   icon,
   label,
@@ -23,6 +26,7 @@ export default function NodeShell({
   children,
   className,
 }: {
+  nodeId: string;
   accent: NodeAccent;
   icon: ReactNode;
   label: string;
@@ -30,10 +34,12 @@ export default function NodeShell({
   children: ReactNode;
   className?: string;
 }) {
+  const { deleteNode } = useGraphEditing();
+
   return (
     <div
       className={cn(
-        "w-[236px] bg-white p-3 transition-shadow",
+        "group relative w-[236px] bg-white p-3 transition-shadow",
         active ? "loopi-active" : "shadow-[0_1px_2px_rgba(15,23,42,0.04)]",
         className,
       )}
@@ -54,6 +60,17 @@ export default function NodeShell({
         {icon}
         {label}
       </div>
+      {deleteNode && (
+        <button
+          type="button"
+          aria-label={`Remove ${label} block`}
+          title={`Remove ${label} block`}
+          onClick={() => deleteNode(nodeId)}
+          className="nodrag nopan absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-[#EBECEF] bg-white text-[#94A3B8] opacity-0 transition group-hover:opacity-100 hover:border-[#FECACA] hover:text-[#B91C1C] focus-visible:opacity-100"
+        >
+          <X size={12} />
+        </button>
+      )}
       {children}
     </div>
   );

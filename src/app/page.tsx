@@ -28,6 +28,7 @@ export default function StudioPage() {
     activeNodeId,
     logs,
     error,
+    notice,
     run,
     stop,
     reset,
@@ -59,6 +60,12 @@ export default function StudioPage() {
       {error && (
         <div className="border-b-[1.5px] border-[#FECACA] bg-[#FEF2F2] px-4 py-2 text-[12px] text-[#B91C1C]">
           {error}
+        </div>
+      )}
+
+      {!error && notice && (
+        <div className="border-b-[1.5px] border-[#FDE68A] bg-[#FFFBEB] px-4 py-2 text-[12px] text-[#92400E]">
+          {notice}
         </div>
       )}
 

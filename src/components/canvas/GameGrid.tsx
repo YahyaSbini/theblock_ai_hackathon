@@ -51,7 +51,15 @@ export default function GameGrid({
               {Icon && style && <Icon size={18} color={style.color} />}
               {hasSprite && (
                 <>
-                  {sprite.speechText && <SpeechBubble text={sprite.speechText} />}
+                  {sprite.speechText && (
+                    <SpeechBubble
+                      text={sprite.speechText}
+                      placement={y <= 1 ? "bottom" : "top"}
+                      align={
+                        x <= 1 ? "left" : x >= GRID_SIZE - 2 ? "right" : "center"
+                      }
+                    />
+                  )}
                   <div
                     className={`absolute inset-1 flex items-center justify-center rounded-full bg-[#6366F1] text-white transition-transform ${
                       isRunning ? "loopi-active" : ""

@@ -19,6 +19,7 @@ import {
 } from "./tools/canvasOps";
 
 const MAX_STEPS = 8;
+const STOPPED_MESSAGE = "Okay, I stopped!";
 const TIMEOUT_MS = 30_000;
 const MODEL = process.env.LOOPI_MODEL ?? "mistral-small-latest";
 const BASE_URL = "https://api.mistral.ai/v1";
@@ -205,6 +206,10 @@ export const runAgent = action({
           finalMessage = "That took too long — let's try again!";
           break;
         }
+        if (await isStopped(ctx, projectId)) {
+          finalMessage = STOPPED_MESSAGE;
+          break;
+        }
 
         const completion = await llm.chat.completions.create({
           model: MODEL,
@@ -226,8 +231,13 @@ export const runAgent = action({
           break;
         }
 
+        let stopped = false;
         for (const call of calls) {
           if (call.type !== "function") continue;
+          if (await isStopped(ctx, projectId)) {
+            stopped = true;
+            break;
+          }
           const toolName = call.function.name as ToolKind;
           const nodeId = toolNodes.get(toolName);
           const rawArgs = call.function.arguments || "{}";
@@ -265,6 +275,11 @@ export const runAgent = action({
             content: result,
           });
         }
+
+        if (stopped) {
+          finalMessage = STOPPED_MESSAGE;
+          break;
+        }
       }
     } finally {
       await ctx.runMutation(internal.sessions.setActiveNode, {
@@ -280,6 +295,14 @@ export const runAgent = action({
     return { finalMessage, steps };
   },
 });
+
+/** The Stop button flips `isRunning` off; the loop polls it between tool calls. */
+async function isStopped(ctx: ActionCtx, projectId: Id<"projects">) {
+  const sandbox = await ctx.runQuery(internal.sessions.readSandbox, {
+    projectId,
+  });
+  return sandbox ? !sandbox.isRunning : true;
+}
 
 async function executeTool(
   ctx: ActionCtx,

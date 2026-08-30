@@ -23,6 +23,7 @@ export default function WebToolNode({ id, data }: NodeProps) {
 
   return (
     <NodeShell
+      nodeId={id}
       accent={ACCENTS.web}
       icon={<Globe size={12} />}
       label="Web Sense"

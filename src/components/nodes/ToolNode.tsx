@@ -26,6 +26,7 @@ export default function ToolNode({ id, data }: NodeProps) {
 
   return (
     <NodeShell
+      nodeId={id}
       accent={ACCENTS.canvas}
       icon={<Footprints size={12} />}
       label="Board Action"

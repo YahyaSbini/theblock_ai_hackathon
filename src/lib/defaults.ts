@@ -47,6 +47,7 @@ export const DEFAULT_EDGES: Edge[] = [
   id: `goal-1-${target}`,
   source: "goal-1",
   target,
+  type: "deletable",
   animated: true,
   style: { stroke: "#CBD5E1" },
 }));

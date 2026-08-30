@@ -13,6 +13,7 @@ export default function GoalNode({ id, data }: NodeProps) {
 
   return (
     <NodeShell
+      nodeId={id}
       accent={ACCENTS.goal}
       icon={<Sparkles size={12} />}
       label="Agent Brain"

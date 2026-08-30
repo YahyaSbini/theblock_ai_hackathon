@@ -21,6 +21,7 @@ import "@xyflow/react/dist/style.css";
 import GoalNode from "@/components/nodes/GoalNode";
 import ToolNode from "@/components/nodes/ToolNode";
 import WebToolNode from "@/components/nodes/WebToolNode";
+import DeletableEdge from "./DeletableEdge";
 import { RuntimeContext } from "./RuntimeContext";
 
 export interface FlowWorkspaceProps {
@@ -53,6 +54,31 @@ function Workspace({
     [nodes, edges, onGraphChange],
   );
 
+  const edgeTypes = useMemo(() => ({ deletable: DeletableEdge }), []);
+
+  const deleteNode = useCallback(
+    (nodeId: string) =>
+      onGraphChange(
+        nodes.filter((n) => n.id !== nodeId),
+        edges.filter((e) => e.source !== nodeId && e.target !== nodeId),
+      ),
+    [nodes, edges, onGraphChange],
+  );
+
+  const deleteEdge = useCallback(
+    (edgeId: string) =>
+      onGraphChange(
+        nodes,
+        edges.filter((e) => e.id !== edgeId),
+      ),
+    [nodes, edges, onGraphChange],
+  );
+
+  const runtime = useMemo(
+    () => ({ activeNodeId, deleteNode, deleteEdge }),
+    [activeNodeId, deleteNode, deleteEdge],
+  );
+
   const isValidConnection = useCallback(
     (connection: Connection | Edge) => {
       if (connection.source === connection.target) return false;
@@ -68,7 +94,12 @@ function Workspace({
       onGraphChange(
         nodes,
         addEdge(
-          { ...connection, animated: true, style: { stroke: "#CBD5E1" } },
+          {
+            ...connection,
+            type: "deletable",
+            animated: true,
+            style: { stroke: "#CBD5E1" },
+          },
           edges,
         ),
       );
@@ -77,11 +108,14 @@ function Workspace({
   );
 
   return (
-    <RuntimeContext.Provider value={{ activeNodeId }}>
+    <RuntimeContext.Provider value={runtime}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        defaultEdgeOptions={{ type: "deletable" }}
+        deleteKeyCode={["Backspace", "Delete"]}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
