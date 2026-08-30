@@ -1,29 +1,43 @@
 @import "tailwindcss";
 
 :root {
-  /* Loopi — Minimalist Grainy Kid-Tech */
-  --canvas-bg: #f9f9fb;
+  /* Loopi — Toybox Eye-Care palette */
+  --canvas-bg: #faf8f5;
   --surface-node: #ffffff;
-  --border-subtle: #ebecef;
+  --border-subtle: #e8e5df;
+  --tile-bg: #f0eee9;
+  --tile-bg-hover: #e5e2dc;
   --text-primary: #1e293b;
   --text-secondary: #64748b;
 
-  --goal-bg: #fef3c7;
-  --goal-border: #f59e0b;
-  --goal-text: #92400e;
+  --brain-bg: #fef3c7;
+  --brain-border: #f59e0b;
+  --brain-text: #78350f;
 
-  --tool-bg: #dcfce7;
-  --tool-border: #22c55e;
-  --tool-text: #166534;
+  --car-bg: #ffe4e6;
+  --car-border: #fb7185;
+  --car-text: #881337;
 
   --web-bg: #e0f2fe;
   --web-border: #38bdf8;
   --web-text: #0369a1;
 
+  --home-bg: #f3e8ff;
+  --home-border: #c084fc;
+  --home-text: #581c87;
+
+  --inspect-bg: #dcfce7;
+  --inspect-border: #4ade80;
+  --inspect-text: #14532d;
+
+  --shout-bg: #fef9c3;
+  --shout-border: #facc15;
+  --shout-text: #713f12;
+
   --runtime-ring: #6366f1;
   --runtime-glow: rgba(99, 102, 241, 0.15);
 
-  --radius-card: 16px;
+  --radius-card: 24px;
   --radius-pill: 9999px;
 }
 
@@ -31,34 +45,31 @@
   --color-canvas: var(--canvas-bg);
   --color-surface: var(--surface-node);
   --color-subtle: var(--border-subtle);
+  --color-tile: var(--tile-bg);
   --color-ink: var(--text-primary);
   --color-ink-soft: var(--text-secondary);
 
-  --color-goal: var(--goal-bg);
-  --color-goal-border: var(--goal-border);
-  --color-goal-ink: var(--goal-text);
-
-  --color-tool: var(--tool-bg);
-  --color-tool-border: var(--tool-border);
-  --color-tool-ink: var(--tool-text);
-
+  --color-brain: var(--brain-bg);
+  --color-car: var(--car-bg);
   --color-web: var(--web-bg);
-  --color-web-border: var(--web-border);
-  --color-web-ink: var(--web-text);
+  --color-home: var(--home-bg);
+  --color-inspect: var(--inspect-bg);
+  --color-shout: var(--shout-bg);
 
   --color-runtime: var(--runtime-ring);
 
-  --radius-card: 16px;
+  --radius-card: 24px;
   --radius-pill: 9999px;
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-fredoka);
 }
 
 body {
   background: var(--canvas-bg);
   color: var(--text-primary);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-fredoka), ui-rounded, "Segoe UI Rounded",
+    ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.6;
 }
 
 @keyframes loopi-pulse {
@@ -73,4 +84,41 @@ body {
 
 .loopi-active {
   animation: loopi-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes loopi-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8%);
+  }
+}
+
+.loopi-bob {
+  animation: loopi-bob 2.2s ease-in-out infinite;
+}
+
+@keyframes loopi-pop {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.loopi-pop {
+  animation: loopi-pop 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loopi-active,
+  .loopi-bob,
+  .loopi-pop {
+    animation: none;
+  }
 }

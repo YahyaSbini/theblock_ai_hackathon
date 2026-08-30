@@ -1,103 +1,114 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useCallback } from "react";
+import type { Node } from "@xyflow/react";
+
+import ControlBar from "@/components/editor/ControlBar";
+import FlowWorkspace from "@/components/editor/FlowWorkspace";
+import GameGrid from "@/components/canvas/GameGrid";
+import ExecutionTrace from "@/components/editor/ExecutionTrace";
+import { useLoopiProject } from "@/hooks/useLoopiProject";
+import type { LoopiNodeType } from "@/lib/types";
+
+const NEW_NODE_DATA: Record<LoopiNodeType, Record<string, unknown>> = {
+  goalNode: { agentName: "", avatar: "🤖", persona: "", primaryGoal: "" },
+  canvasToolNode: { tool: "use_car" },
+  webToolNode: { tool: "call_web_friend" },
+};
+
+export default function StudioPage() {
+  const {
+    nodes,
+    edges,
+    onGraphChange,
+    sprite,
+    gridItems,
+    backpack,
+    avatar,
+    placeToy,
+    removeToy,
+    isRunning,
+    activeNodeId,
+    logs,
+    error,
+    notice,
+    run,
+    stop,
+    reset,
+  } = useLoopiProject();
+
+  const onAddNode = useCallback(
+    (type: LoopiNodeType) => {
+      const node: Node = {
+        id: `${type}-${Date.now()}`,
+        type,
+        position: { x: 120 + nodes.length * 24, y: 620 },
+        data: { ...NEW_NODE_DATA[type] },
+      };
+      onGraphChange([...nodes, node], edges);
+    },
+    [nodes, edges, onGraphChange],
+  );
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <main className="flex h-dvh flex-col bg-[#FAF8F5]">
+      <ControlBar
+        isRunning={isRunning}
+        onRun={() => void run()}
+        onStop={() => void stop()}
+        onReset={() => void reset()}
+        onAddNode={onAddNode}
+      />
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      {error && (
+        <div className="border-b-2 border-[#FECACA] bg-[#FEF2F2] px-4 py-2 text-[12px] text-[#B91C1C]">
+          {error}
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+      )}
+
+      {!error && notice && (
+        <div className="border-b-2 border-[#FDE68A] bg-[#FFFBEB] px-4 py-2 text-[12px] text-[#92400E]">
+          {notice}
+        </div>
+      )}
+
+      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+        <section className="min-h-[380px] flex-1 border-b-2 border-[#E8E5DF] lg:border-b-0 lg:border-r-2">
+          <FlowWorkspace
+            nodes={nodes}
+            edges={edges}
+            activeNodeId={activeNodeId}
+            onGraphChange={onGraphChange}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
+        </section>
+
+        <section className="flex w-full flex-col gap-3 overflow-y-auto p-5 lg:w-[560px]">
+          <div className="flex items-end justify-between">
+            <div>
+              <h2 className="text-[16px] font-bold text-[#1E293B]">
+                Playground
+              </h2>
+              <p className="text-[12px] text-[#64748B]">
+                Watch your buddy zoom around the board in real time.
+              </p>
+            </div>
+            <div className="rounded-full border-2 border-[#E8E5DF] bg-white px-3 py-1 text-right text-[11px] text-[#64748B]">
+              🎒 {backpack.length ? backpack.join(", ") : "empty"}
+            </div>
+          </div>
+
+          <GameGrid
+            sprite={sprite}
+            gridItems={gridItems}
+            avatar={avatar}
+            isRunning={isRunning}
+            onPlaceToy={placeToy}
+            onRemoveToy={removeToy}
           />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+
+          <ExecutionTrace logs={logs} />
+        </section>
+      </div>
+    </main>
   );
 }
